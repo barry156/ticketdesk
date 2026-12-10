@@ -1,27 +1,43 @@
 <?php
 
-namespace Tests\Feature;
-
+use App\Enums\TicketStatus;
+use App\Models\Ticket;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Inertia\Testing\AssertableInertia as Assert;
 
-class DashboardTest extends TestCase
-{
-    use RefreshDatabase;
+test('guests are redirected to the login page', function () {
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
+});
 
-    public function test_guests_are_redirected_to_the_login_page()
-    {
-        $response = $this->get(route('dashboard'));
-        $response->assertRedirect(route('login'));
-    }
+test('customers see their own recent tickets', function () {
+    $customer = User::factory()->create();
+    Ticket::factory()->count(2)->for($customer, 'requester')->create();
+    Ticket::factory()->for($customer, 'requester')->status(TicketStatus::Closed)->create();
+    Ticket::factory()->create(); // someone else's
 
-    public function test_authenticated_users_can_visit_the_dashboard()
-    {
-        $user = User::factory()->create();
-        $this->actingAs($user);
+    $this->actingAs($customer)->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Dashboard')
+            ->where('role', 'customer')
+            ->where('openCount', 2)
+            ->has('myTickets.data', 3));
+});
 
-        $response = $this->get(route('dashboard'));
-        $response->assertOk();
-    }
-}
+test('staff see support statistics', function () {
+    $agent = User::factory()->agent()->create();
+    Ticket::factory()->create();
+    Ticket::factory()->overdue()->create(['assignee_id' => $agent->id]);
+    Ticket::factory()->status(TicketStatus::Resolved)->create();
+
+    $this->actingAs($agent)->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('role', 'staff')
+            ->where('stats.active', 2)
+            ->where('stats.unassigned', 1)
+            ->where('stats.overdue', 1)
+            ->where('stats.mine', 1)
+            ->where('stats.resolved_week', 1)
+            ->has('attention.data', 2));
+});
