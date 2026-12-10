@@ -70,6 +70,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->role === Role::Admin;
     }
 
+    /** One of the shared accounts of the public demo (see DatabaseSeeder). */
+    public function isDemoAccount(): bool
+    {
+        return (bool) config('app.demo') && str_ends_with($this->email, '@ticketdesk.test');
+    }
+
     /** @return HasMany<Ticket, $this> */
     public function requestedTickets(): HasMany
     {

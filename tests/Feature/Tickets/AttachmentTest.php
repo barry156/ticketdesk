@@ -84,3 +84,13 @@ test('an attachment cannot be downloaded through another ticket', function () {
 
     $this->actingAs($customer)->get(route('tickets.attachments.show', [$own, $attachment]))->assertForbidden();
 });
+
+test('a missing file returns 404 instead of an error', function () {
+    $customer = User::factory()->create();
+    $ticket = Ticket::factory()->for($customer, 'requester')->create();
+    $attachment = $ticket->attachments()->create([
+        'disk' => 'local', 'path' => 'tickets/1/weg.txt', 'original_name' => 'weg.txt', 'mime_type' => 'text/plain', 'size' => 1,
+    ]);
+
+    $this->actingAs($customer)->get(route('tickets.attachments.show', [$ticket, $attachment]))->assertNotFound();
+});

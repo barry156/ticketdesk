@@ -39,8 +39,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
 
+        // The public demo resets its database every night (demo:reset).
         DB::prohibitDestructiveCommands(
-            app()->isProduction(),
+            app()->isProduction() && ! config('app.demo'),
         );
 
         Password::defaults(fn (): ?Password => app()->isProduction()

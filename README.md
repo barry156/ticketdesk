@@ -37,8 +37,8 @@ Kunden melden Probleme, das Support-Team priorisiert, weist zu und antwortet –
 | -------- | ----------------------------------------------------------------------------------------------------------- |
 | Backend  | PHP 8.3, Laravel 13, Fortify, Sanctum, Queues, Notifications, Policies, Form Requests, API Resources        |
 | Frontend | Vue 3 (`<script setup>`, TypeScript), Inertia v3, Tailwind CSS 4, shadcn-vue, Wayfinder (typisierte Routen) |
-| Qualität | Pest (83 Tests), PHPStan/Larastan Level 7, Pint, ESLint/Prettier über Vite+, `vue-tsc`                      |
-| CI       | GitHub Actions: Lint, statische Analyse, Typprüfung, Tests, Build                                           |
+| Qualität | Pest (94 Tests), PHPStan/Larastan Level 7, Pint, ESLint/Prettier über Vite+, `vue-tsc`                      |
+| CI       | GitHub Actions: Lint, statische Analyse, Typprüfung, Tests (SQLite und PostgreSQL), Build                   |
 
 Aufbau:
 
@@ -72,6 +72,30 @@ Demo-Zugänge (Passwort jeweils `password`):
 | Kunde | kunde@ticketdesk.test |
 
 E-Mails landen lokal im Log (`storage/logs/laravel.log`).
+
+## Öffentliche Demo
+
+Mit `APP_DEMO=true` läuft die Anwendung als öffentliche Demo:
+
+- Die Demo-Konten (`@ticketdesk.test`) sind geschützt: Passwort, E-Mail, 2FA, Passkeys, Löschen
+  und ihre Rollen lassen sich nicht ändern (Middleware `ProtectDemoAccounts`), damit niemand andere
+  Besucher aussperrt.
+- `php artisan demo:reset` setzt Datenbank und Anhänge zurück; der Scheduler führt das jede Nacht um 3 Uhr aus.
+- Neue Registrierungen werden automatisch bestätigt, da keine echten E-Mails verschickt werden.
+- Ein Hinweisbanner zeigt in der Anwendung, dass es sich um eine Demo handelt.
+
+### Deployment (z. B. Laravel Cloud)
+
+| Einstellung | Wert                                                                                                                  |
+| ----------- | --------------------------------------------------------------------------------------------------------------------- |
+| Datenbank   | PostgreSQL (die Tests laufen in der CI zusätzlich gegen PostgreSQL)                                                   |
+| Build       | `composer install --no-dev --optimize-autoloader` und `npm ci && npm run build`                                       |
+| Deploy      | `php artisan migrate --force`, beim ersten Mal zusätzlich `php artisan db:seed --force`                               |
+| Scheduler   | aktivieren (für `demo:reset`)                                                                                         |
+| Umgebung    | `APP_ENV=production`, `APP_DEBUG=false`, `APP_DEMO=true`, `APP_LOCALE=de`, `MAIL_MAILER=log`, `QUEUE_CONNECTION=sync` |
+
+Bekannte Grenze: Ohne persistenten Speicher (z. B. Object Storage) gehen hochgeladene Anhänge bei einem
+Neustart verloren; der Download liefert dann 404. Für die Demo genügt das, da sie ohnehin täglich zurückgesetzt wird.
 
 ## API
 

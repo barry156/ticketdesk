@@ -46,6 +46,12 @@ class UserController extends Controller
         Gate::authorize('manage-users');
         $validated = $request->validate(['role' => ['required', Rule::enum(Role::class)]]);
 
+        if ($user->isDemoAccount()) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Die Rollen der Demo-Konten können nicht geändert werden.']);
+
+            return back();
+        }
+
         // Prevents locking everyone out of the administration.
         if ($user->is($request->user()) && $validated['role'] !== Role::Admin->value) {
             Inertia::flash('toast', ['type' => 'error', 'message' => 'Sie können sich nicht selbst die Administratorrechte entziehen.']);

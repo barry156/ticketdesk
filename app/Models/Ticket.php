@@ -168,8 +168,8 @@ class Ticket extends Model
                 $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
                 $id = (int) ltrim(preg_replace('/^T-?/i', '', $search) ?? '', '0');
                 $q->where(fn (Builder $w) => $w
-                    ->whereRaw("subject LIKE ? ESCAPE '!'", [$term])
-                    ->orWhereRaw("description LIKE ? ESCAPE '!'", [$term])
+                    ->whereRaw("LOWER(subject) LIKE ? ESCAPE '!'", [mb_strtolower($term)])
+                    ->orWhereRaw("LOWER(description) LIKE ? ESCAPE '!'", [mb_strtolower($term)])
                     ->when($id > 0, fn (Builder $w2) => $w2->orWhere('id', $id)));
             });
     }
